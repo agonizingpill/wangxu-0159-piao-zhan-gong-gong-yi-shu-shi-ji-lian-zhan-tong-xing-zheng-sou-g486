@@ -1,0 +1,98 @@
+[
+  [
+    "publish-fair",
+    {
+      "record_id": "F1",
+      "name": "冬日版画周",
+      "start_day": 10,
+      "end_day": 16,
+      "status": "published"
+    }
+  ],
+  [
+    "add-venue",
+    {
+      "record_id": "V1",
+      "fair_id": "F1",
+      "name": "木纹工作室",
+      "district": "east",
+      "status": "open"
+    }
+  ],
+  [
+    "add-venue",
+    {
+      "record_id": "V2",
+      "fair_id": "F1",
+      "name": "云石工坊",
+      "district": "east",
+      "status": "open"
+    }
+  ],
+  [
+    "add-venue",
+    {
+      "record_id": "V3",
+      "fair_id": "F1",
+      "name": "纸刻间",
+      "district": "east",
+      "status": "open"
+    }
+  ],
+  [
+    "publish-hours",
+    {
+      "record_id": "H1",
+      "venue_id": "V1",
+      "day": 12,
+      "start": 9,
+      "end": 16,
+      "status": "published"
+    }
+  ],
+  [
+    "publish-hours",
+    {
+      "record_id": "H2",
+      "venue_id": "V2",
+      "day": 12,
+      "start": 9,
+      "end": 16,
+      "status": "published"
+    }
+  ],
+  [
+    "register-pass",
+    {
+      "record_id": "B1",
+      "fair_id": "F1",
+      "venues": "V1,V2",
+      "cost": 35,
+      "stock": 8,
+      "status": "active"
+    }
+  ],
+  [
+    "register-pass",
+    {
+      "record_id": "B2",
+      "fair_id": "F1",
+      "venues": "V1,V2,V3",
+      "cost": 45,
+      "stock": 8,
+      "status": "active"
+    }
+  ],
+  [
+    "find-pass-request",
+    {
+      "record_id": "Q1",
+      "fair_id": "F1",
+      "venues": "V1,V2",
+      "day": 12,
+      "start": 11,
+      "end": 12,
+      "budget": 50
+    }
+  ]
+]
