@@ -112,14 +112,37 @@ def recommend(conn,body,role):
     query=get(conn,body.get('record_id'))
     fair=fairs.get(conn,query['fair_id'])
     desired=bundles.venue_ids(query['venues'])
+    venue_rows=conn.execute(
+        f"SELECT record_id,status FROM venues WHERE record_id IN ({','.join('?' for _ in desired)})",
+        tuple(desired),
+    ).fetchall()
+    venue_status={row['record_id']:row['status'] for row in venue_rows}
     closed=sorted(key for key in desired if not hours.coverage(conn,key,query['day'],query['start'],query['end']))
     if closed:
         return {'candidates':[],'closed':closed,'fair_revision':fair['revision']}
-    candidates=[]
-    rows=conn.execute("SELECT * FROM bundles WHERE fair_id=? AND status='active' AND stock>0 AND cost<=? ORDER BY record_id",(fair['record_id'],query['budget']))
+    # 一次性取齐候选票及其覆盖展馆状态，避免逐票逐馆查询，保证大量票款下列全仍在毫秒级。
+    rows=conn.execute(
+        "SELECT record_id,venues,cost,stock,revision FROM bundles "
+        "WHERE fair_id=? AND status='active' AND stock>0 AND cost<=? ORDER BY record_id",
+        (fair['record_id'],query['budget']),
+    ).fetchall()
+    needed=set()
+    offers=[]
     for row in rows:
         offer=bundles.venue_ids(row['venues'])
-        if not desired<=offer or any(venues.get(conn,key)['status']!='open' for key in offer):
+        offers.append((row,offer))
+        needed |= offer
+    if needed:
+        offer_rows=conn.execute(
+            f"SELECT record_id,status FROM venues WHERE record_id IN ({','.join('?' for _ in needed)})",
+            tuple(needed),
+        ).fetchall()
+        open_status={row['record_id']:row['status']=='open' for row in offer_rows}
+    else:
+        open_status={}
+    candidates=[]
+    for row,offer in offers:
+        if not desired<=offer or any(not open_status.get(key) for key in offer):
             continue
         candidates.append({'pass':row['record_id'],'cost':row['cost'],'extra':len(offer-desired),'revision':row['revision']})
     candidates.sort(key=lambda row:(row['extra'],row['cost'],row['pass']))

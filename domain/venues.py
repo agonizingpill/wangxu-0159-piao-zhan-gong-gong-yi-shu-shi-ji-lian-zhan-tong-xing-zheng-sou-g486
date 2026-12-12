@@ -106,6 +106,16 @@ def release(conn,body,role):
     if row['revision']!=body.get('expected'):
         raise BusinessError('Venue changed',code='stale')
     if row['status']=='open':
+        # 撤展立即停售受影响的票产品，余票保留等待改票，双馆票等不含该馆的票照卖。
+        for ticket in conn.execute(
+            "SELECT record_id,venues FROM bundles WHERE fair_id=? AND status='active'",
+            (row['fair_id'],),
+        ).fetchall():
+            if row['record_id'] in ticket['venues'].split(','):
+                conn.execute(
+                    "UPDATE bundles SET status='retired',revision=revision+1 WHERE record_id=?",
+                    (ticket['record_id'],),
+                )
         conn.execute("UPDATE venues SET status='withdrawn',revision=revision+1 WHERE record_id=?",(row['record_id'],))
     return get(conn,row['record_id'])
 

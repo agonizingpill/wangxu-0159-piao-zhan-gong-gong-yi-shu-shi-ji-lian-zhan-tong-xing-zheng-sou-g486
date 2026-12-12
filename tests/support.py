@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from app import seed
+from runtime import storage
 
 
 def contains(test, actual, expected):
@@ -29,3 +30,6 @@ class ServiceCase(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.database = Path(directory.name) / "case.sqlite3"
         seed(self.database)
+
+    def tearDown(self):
+        storage.close_pool()

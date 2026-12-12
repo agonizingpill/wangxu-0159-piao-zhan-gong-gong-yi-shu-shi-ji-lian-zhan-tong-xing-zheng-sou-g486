@@ -3,11 +3,13 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import sqlite3
+import threading
 
 from runtime.errors import BusinessError
 
 BASE = Path(__file__).resolve().parents[1]
 DOMAIN = BASE / "domain"
+_LOCAL = threading.local()
 
 
 def location():
@@ -71,9 +73,41 @@ def connect(path=None):
     return conn
 
 
+def _pool_key(path):
+    return str(Path(path) if path is not None else location())
+
+
+def pooled_connection(path=None):
+    """Return a process-local, per-thread persistent connection for the service.
+
+    The threaded HTTP server keeps worker threads alive, so reusing a connection
+    avoids reopening the SQLite file and rerunning PRAGMA setup on every request,
+    which keeps read commands comfortably inside the millisecond search budget.
+    """
+    key = _pool_key(path)
+    holder = getattr(_LOCAL, "connections", None)
+    if holder is None:
+        holder = _LOCAL.connections = {}
+    conn = holder.get(key)
+    if conn is None:
+        conn = connect(path)
+        holder[key] = conn
+    return conn
+
+
+def close_pool():
+    """Close every pooled connection owned by this thread (used by test teardown)."""
+    holder = getattr(_LOCAL, "connections", None)
+    if not holder:
+        return
+    for conn in holder.values():
+        conn.close()
+    holder.clear()
+
+
 @contextmanager
 def transaction(path=None, *, write=True):
-    conn = connect(path)
+    conn = pooled_connection(path)
     try:
         conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         yield conn
@@ -84,5 +118,3 @@ def transaction(path=None, *, write=True):
     except BaseException:
         conn.rollback()
         raise
-    finally:
-        conn.close()
